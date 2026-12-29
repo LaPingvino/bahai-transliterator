@@ -31,12 +31,12 @@
       "notes": "O God, capitalized"
     },
     "معبود": {
-      "transliteration": "ma'búd",
+      "transliteration": "maʻbúd",
       "category": "divine_term",
       "notes": "Worshipped one"
     },
     "معبودا": {
-      "transliteration": "ma'búdan",
+      "transliteration": "maʻbúdan",
       "category": "divine_term",
       "notes": "O worshipped one"
     },
@@ -139,7 +139,7 @@
     "خواهد": {
       "transliteration": "kháhad",
       "category": "auxiliary_verb",
-      "notes": "Future tense"
+      "notes": "Will"
     },
     "است": {
       "transliteration": "ast",
@@ -162,7 +162,7 @@
     "نموده": {
       "transliteration": "namúdih",
       "category": "verb",
-      "notes": "Has done"
+      "notes": "Has done/made"
     },
     "کرده": {
       "transliteration": "kardih",
@@ -180,17 +180,18 @@
       "notes": "You command"
     },
     "بگو": {
-      "transliteration": "Bigú",
+      "transliteration": "bigú",
       "category": "verb",
       "notes": "Say! (imperative)"
     },
     "گواهی": {
-      "transliteration": "guvāhī",
+      "transliteration": "guváhí",
       "category": "noun"
     },
     "شهادت": {
-      "transliteration": "shahādaat",
-      "category": "noun"
+      "transliteration": "shahádat",
+      "category": "noun",
+      "notes": "Testimony, witness"
     },
     "می‌دهم": {
       "transliteration": "mí-diham",
@@ -203,27 +204,27 @@
       "notes": "Unique, one"
     },
     "وحدانیت": {
-      "transliteration": "vaḥdāniyyat",
+      "transliteration": "vaḥdáníyyat",
       "category": "noun",
       "notes": "Unity"
     },
     "فردانیت": {
-      "transliteration": "fardāniyyat",
+      "transliteration": "fardáníyyat",
       "category": "noun",
       "notes": "Uniqueness"
     },
     "مالک": {
-      "transliteration": "mālik",
+      "transliteration": "málik",
       "category": "noun",
       "notes": "Owner"
     },
     "ملکوت": {
-      "transliteration": "malakūt",
+      "transliteration": "malakút",
       "category": "noun",
       "notes": "Kingdom"
     },
     "سلطان": {
-      "transliteration": "sulṭān",
+      "transliteration": "sulṭán",
       "category": "noun",
       "notes": "Sovereign"
     },
@@ -233,12 +234,12 @@
       "notes": "Unseen"
     },
     "شهود": {
-      "transliteration": "shuhūd",
+      "transliteration": "shuhúd",
       "category": "noun",
       "notes": "Witnessed"
     },
     "مسکین": {
-      "transliteration": "miskīn",
+      "transliteration": "miskín",
       "category": "adjective",
       "notes": "Poor, humble"
     },
@@ -248,17 +249,17 @@
       "notes": "Ocean"
     },
     "غنا": {
-      "transliteration": "ghaná",
+      "transliteration": "ghiná",
       "category": "noun",
       "notes": "Wealth"
     },
     "کریم": {
-      "transliteration": "karīm",
+      "transliteration": "karím",
       "category": "adjective",
       "notes": "Generous"
     },
     "رحیم": {
-      "transliteration": "raḥīm",
+      "transliteration": "raḥím",
       "category": "adjective",
       "notes": "Merciful"
     },
@@ -268,17 +269,17 @@
       "notes": "Forgiving"
     },
     "توانا": {
-      "transliteration": "tavāná",
+      "transliteration": "taváná",
       "category": "adjective",
       "notes": "Powerful"
     },
     "دانا": {
-      "transliteration": "dāná",
+      "transliteration": "dáná",
       "category": "adjective",
       "notes": "Knowing"
     },
     "بینا": {
-      "transliteration": "bīná",
+      "transliteration": "bíná",
       "category": "adjective",
       "notes": "Seeing"
     },
@@ -288,37 +289,37 @@
       "notes": "Soul"
     },
     "روان": {
-      "transliteration": "ruvān",
+      "transliteration": "ruván",
       "category": "noun",
       "notes": "Spirit"
     },
     "لسان": {
-      "transliteration": "lisān",
+      "transliteration": "lisán",
       "category": "noun",
       "notes": "Tongue"
     },
     "واحد": {
-      "transliteration": "vāḥid",
+      "transliteration": "váḥid",
       "category": "adjective",
       "notes": "One"
     },
     "فقیر": {
-      "transliteration": "faqīr",
+      "transliteration": "faqír",
       "category": "adjective",
       "notes": "Poor"
     },
     "سائل": {
-      "transliteration": "sā'il",
+      "transliteration": "sá'il",
       "category": "noun",
       "notes": "Supplicant"
     },
     "کنیز": {
-      "transliteration": "kanīz",
+      "transliteration": "kaníz",
       "category": "noun",
       "notes": "Handmaiden"
     },
     "محبوب": {
-      "transliteration": "maḥbūb",
+      "transliteration": "maḥbúb",
       "category": "adjective",
       "notes": "Beloved"
     },
@@ -333,46 +334,46 @@
       "notes": "Support"
     },
     "ایران": {
-      "transliteration": "Īrān",
+      "transliteration": "Írán",
       "category": "proper_name"
     },
     "تأیید": {
-      "transliteration": "ta'yīd",
+      "transliteration": "ta'yíd",
       "category": "noun",
       "notes": "Confirmation"
     },
     "توفیق": {
-      "transliteration": "tawfīq",
+      "transliteration": "tawfíq",
       "category": "noun",
       "notes": "Success"
     },
     "عطا": {
-      "transliteration": "'aṭā",
+      "transliteration": "ʻaṭá",
       "category": "noun",
       "notes": "Gift"
     },
     "سزاوار": {
-      "transliteration": "sizāvār",
+      "transliteration": "sizávár",
       "category": "adjective",
       "notes": "Worthy"
     },
     "ایام": {
-      "transliteration": "ayyām",
+      "transliteration": "ayyám",
       "category": "noun",
       "notes": "Days"
     },
     "عمل": {
-      "transliteration": "'amal",
+      "transliteration": "ʻamal",
       "category": "noun",
       "notes": "Action"
     },
     "قابل": {
-      "transliteration": "qābil",
+      "transliteration": "qábil",
       "category": "adjective",
       "notes": "Capable"
     },
     "جود": {
-      "transliteration": "jūd",
+      "transliteration": "júd",
       "category": "noun",
       "notes": "Generosity"
     },
@@ -382,7 +383,7 @@
       "notes": "Kindness"
     },
     "مشغول": {
-      "transliteration": "mashghūl",
+      "transliteration": "mashghúl",
       "category": "adjective",
       "notes": "Occupied"
     },
@@ -392,27 +393,27 @@
       "notes": "The heedless"
     },
     "آگاهی": {
-      "transliteration": "āgāhī",
+      "transliteration": "ágáhí",
       "category": "noun",
       "notes": "Awareness"
     },
     "راه": {
-      "transliteration": "rāh",
+      "transliteration": "ráh",
       "category": "noun",
       "notes": "Path"
     },
     "نما": {
-      "transliteration": "namā",
+      "transliteration": "namá",
       "category": "verb",
       "notes": "Show"
     },
     "کنیزان": {
-      "transliteration": "kanīzān",
+      "transliteration": "kanízán",
       "category": "noun",
       "notes": "Handmaidens"
     },
     "انوار": {
-      "transliteration": "anwār",
+      "transliteration": "anwár",
       "category": "noun",
       "notes": "Lights"
     },
@@ -427,7 +428,7 @@
       "notes": "Illuminated"
     },
     "اعمال": {
-      "transliteration": "a'māl",
+      "transliteration": "aʻmál",
       "category": "noun",
       "notes": "Deeds"
     },
@@ -437,17 +438,17 @@
       "notes": "Good"
     },
     "طاهره": {
-      "transliteration": "ṭāhirih",
+      "transliteration": "ṭáhirih",
       "category": "adjective",
       "notes": "Pure"
     },
     "اخلاق": {
-      "transliteration": "akhlāq",
+      "transliteration": "akhláq",
       "category": "noun",
       "notes": "Morals"
     },
     "مرضیه": {
-      "transliteration": "marḍiyyih",
+      "transliteration": "marḍíyyih",
       "category": "adjective",
       "notes": "Pleasing"
     },
@@ -462,7 +463,7 @@
       "notes": "Praise"
     },
     "ثنا": {
-      "transliteration": "thanā",
+      "transliteration": "thaná",
       "category": "noun",
       "notes": "Praise"
     },
@@ -477,17 +478,17 @@
       "notes": "Ant"
     },
     "فانیه": {
-      "transliteration": "fāniyih",
+      "transliteration": "fáníh",
       "category": "adjective",
       "notes": "Transient"
     },
     "سرادق": {
-      "transliteration": "surādiq",
+      "transliteration": "surádiq",
       "category": "noun",
       "notes": "Pavilion"
     },
     "عرفان": {
-      "transliteration": "'irfān",
+      "transliteration": "ʻirfán",
       "category": "noun",
       "notes": "Gnosis"
     },
@@ -497,7 +498,7 @@
       "notes": "Shadow"
     },
     "خباء": {
-      "transliteration": "khibā'",
+      "transliteration": "khibá'",
       "category": "noun",
       "notes": "Tent"
     },
@@ -507,19 +508,14 @@
       "notes": "Glory"
     },
     "مأوی": {
-      "transliteration": "ma'vā",
+      "transliteration": "ma'vá",
       "category": "noun",
       "notes": "Shelter"
     },
     "توئی": {
-      "transliteration": "tū'ī",
+      "transliteration": "tú'í",
       "category": "pronoun",
       "notes": "You are"
-    },
-    "شهادت": {
-      "transliteration": "shahādaat",
-      "category": "noun",
-      "notes": "Testimony, witness"
     },
     "می‌دهد": {
       "transliteration": "mí-dihad",
@@ -541,18 +537,13 @@
       "category": "auxiliary_verb",
       "notes": "Will not"
     },
-    "خواهد": {
-      "transliteration": "kháhad",
-      "category": "auxiliary_verb",
-      "notes": "Will"
-    },
     "جمیع": {
-      "transliteration": "jamí'",
+      "transliteration": "jamíʻ",
       "category": "quantifier",
       "notes": "All"
     },
     "السن": {
-      "transliteration": "alsun",
+      "transliteration": "al-alsun",
       "category": "noun",
       "notes": "Tongues"
     },
@@ -562,7 +553,7 @@
       "notes": "Your description"
     },
     "عاجز": {
-      "transliteration": "'ájiz",
+      "transliteration": "ʻájiz",
       "category": "adjective",
       "notes": "Unable"
     },
@@ -572,7 +563,7 @@
       "notes": "Hearts"
     },
     "عرفانت": {
-      "transliteration": "'irfánat",
+      "transliteration": "ʻirfánat",
       "category": "noun",
       "notes": "Your gnosis"
     },
@@ -582,7 +573,7 @@
       "notes": "Unable, insufficient"
     },
     "عجز": {
-      "transliteration": "'ajz",
+      "transliteration": "ʻajz",
       "category": "noun",
       "notes": "Helplessness"
     },
@@ -631,18 +622,13 @@
       "category": "noun",
       "notes": "Gate, door"
     },
-    "نموده": {
-      "transliteration": "namúdih",
-      "category": "verb",
-      "notes": "Has done/made"
-    },
     "فقیری": {
       "transliteration": "faqírí",
       "category": "noun",
       "notes": "A poor one"
     },
     "قصد": {
-      "transliteration": "qaṣad",
+      "transliteration": "qaṣd",
       "category": "noun",
       "notes": "Intention"
     },
@@ -655,11 +641,6 @@
       "transliteration": "ghaná-yi",
       "category": "noun",
       "notes": "Wealth of"
-    },
-    "کرده": {
-      "transliteration": "kardih",
-      "category": "verb",
-      "notes": "Has done"
     },
     "دوام": {
       "transliteration": "davám",
@@ -687,7 +668,7 @@
       "notes": "Your wealth"
     },
     "توجه": {
-      "transliteration": "tavahjuh",
+      "transliteration": "tavajjuh",
       "category": "noun",
       "notes": "Attention"
     },
@@ -727,7 +708,7 @@
       "notes": "Atoms"
     },
     "کائنات": {
-      "transliteration": "ká'ínát",
+      "transliteration": "ká'inát",
       "category": "noun",
       "notes": "Existence"
     },
@@ -747,7 +728,7 @@
       "notes": "A forgiver"
     },
     "ممکنات": {
-      "transliteration": "mumkínát",
+      "transliteration": "mumkinát",
       "category": "noun",
       "notes": "Possibilities"
     },
@@ -757,9 +738,17 @@
       "notes": "Your forgiveness"
     },
     "اعتراف": {
-      "transliteration": "i'tiráf",
+      "transliteration": "iʻtiráf",
       "category": "noun",
       "notes": "Confession"
+    },
+    "مهربان": {
+      "transliteration": "mihrabán",
+      "category": "adjective"
+    },
+    "غافل": {
+      "transliteration": "gháfil",
+      "category": "adjective"
     }
   },
   "ezafe_rules": {
@@ -848,9 +837,21 @@
       "ُ": "u"
     },
     "vowel_harmony": {
-      "front_vowels": ["i", "e", "ī"],
-      "back_vowels": ["a", "o", "u", "ā", "ū"],
-      "neutral_vowels": ["ə"]
+      "front_vowels": [
+        "i",
+        "e",
+        "ī"
+      ],
+      "back_vowels": [
+        "a",
+        "o",
+        "u",
+        "ā",
+        "ū"
+      ],
+      "neutral_vowels": [
+        "ə"
+      ]
     }
   },
   "stress_patterns": {
@@ -908,7 +909,15 @@
     },
     "consonant_clusters": {
       "insert_vowel": "a",
-      "common_clusters": ["st", "sp", "sk", "sh", "kh", "gh", "zh"]
+      "common_clusters": [
+        "st",
+        "sp",
+        "sk",
+        "sh",
+        "kh",
+        "gh",
+        "zh"
+      ]
     },
     "borrowed_words": {
       "arabic": "preserve_original_vowels",

@@ -55,11 +55,11 @@
       "root": "خ-ل-ق"
     },
     "لعرفانك": {
-      "transliteration": "li-'irfánika",
+      "transliteration": "li-ʻirfánika",
       "category": "noun_suffix"
     },
     "وعبادتك": {
-      "transliteration": "wa-'ibádatika",
+      "transliteration": "wa-ʻibádatika",
       "category": "noun_suffix"
     },
     "هذا": {
@@ -71,7 +71,7 @@
       "category": "noun"
     },
     "بعجزي": {
-      "transliteration": "bi-'ajzí",
+      "transliteration": "bi-ʻajzí",
       "category": "noun_suffix"
     },
     "وقوتك": {
@@ -79,7 +79,7 @@
       "category": "noun_suffix"
     },
     "وضعفي": {
-      "transliteration": "wa-ḍa'fí",
+      "transliteration": "wa-ḍaʻfí",
       "category": "noun_suffix"
     },
     "واقتدارك": {
@@ -111,7 +111,7 @@
       "category": "preposition"
     },
     "على": {
-      "transliteration": "'alá",
+      "transliteration": "ʻalá",
       "category": "preposition"
     },
     "في": {
@@ -131,7 +131,7 @@
       "category": "quantifier"
     },
     "جميع": {
-      "transliteration": "jamí'",
+      "transliteration": "jamíʻ",
       "category": "quantifier"
     },
     "اسم": {
@@ -211,7 +211,7 @@
       "category": "noun"
     },
     "معيني": {
-      "transliteration": "mu'íní",
+      "transliteration": "muʻíní",
       "category": "noun_suffix"
     },
     "الدنيا": {
@@ -243,7 +243,7 @@
       "category": "proper_name"
     },
     "لوح": {
-      "transliteration": "Lawḥ",
+      "transliteration": "lawḥ",
       "category": "noun"
     },
     "أشكرك": {
@@ -267,7 +267,7 @@
       "notes": "The states"
     },
     "النعمة": {
-      "transliteration": "an-ni'mati",
+      "transliteration": "an-niʻmati",
       "category": "noun",
       "notes": "The blessing"
     },
@@ -282,7 +282,7 @@
       "notes": "For you"
     },
     "العالمين": {
-      "transliteration": "al-'álamín",
+      "transliteration": "al-ʻÁlamín",
       "category": "noun",
       "notes": "The worlds"
     },
@@ -307,7 +307,7 @@
       "notes": "Desired one"
     },
     "العارفين": {
-      "transliteration": "al-'árifín",
+      "transliteration": "al-ʻÁrifín",
       "category": "noun",
       "notes": "The knowers"
     },
@@ -362,12 +362,12 @@
       "notes": "Beautiful"
     },
     "وتبشر": {
-      "transliteration": "wa-tubashshshiru",
+      "transliteration": "wa-tubashshiru",
       "category": "verb",
       "notes": "And gives glad tidings"
     },
     "المخلصين": {
-      "transliteration": "al-mukhlliṣína",
+      "transliteration": "al-mukhliṣína",
       "category": "noun",
       "notes": "The sincere ones"
     },
@@ -457,7 +457,7 @@
       "notes": "By it"
     },
     "عبادك": {
-      "transliteration": "'ibádaka",
+      "transliteration": "ʻibádaka",
       "category": "noun",
       "notes": "Your servants"
     },
@@ -472,7 +472,7 @@
       "notes": "Your word"
     },
     "العليا": {
-      "transliteration": "al-'ulyá",
+      "transliteration": "al-ʻulyá",
       "category": "adjective",
       "notes": "The most high"
     },
@@ -487,14 +487,19 @@
       "notes": "Your pen"
     },
     "الأعلى": {
-      "transliteration": "al-a'lá",
+      "transliteration": "al-aʻlá",
       "category": "adjective",
       "notes": "The most exalted"
+    },
+    "المعط": {
+      "transliteration": "al-Muʻṭí",
+      "category": "divine_name",
+      "notes": "truncated spelling المعطِ"
     }
   },
   "divine_names": {
     "المهيمن": {
-      "transliteration": "al-Muhaymín",
+      "transliteration": "al-Muhaymin",
       "meaning": "The Protector"
     },
     "القيوم": {
@@ -502,7 +507,7 @@
       "meaning": "The Self-Subsisting"
     },
     "العليم": {
-      "transliteration": "al-'Alím",
+      "transliteration": "al-ʻAlím",
       "meaning": "The All-Knowing"
     },
     "الحكيم": {
@@ -542,15 +547,15 @@
       "meaning": "The Sovereign"
     },
     "المعطي": {
-      "transliteration": "al-Mu'ṭí",
+      "transliteration": "al-Muʻṭí",
       "meaning": "The Giver"
     },
     "العالمين": {
-      "transliteration": "al-'Álamín",
+      "transliteration": "al-ʻÁlamín",
       "meaning": "The Worlds"
     },
     "العارفين": {
-      "transliteration": "al-'Árifín",
+      "transliteration": "al-ʻÁrifín",
       "meaning": "The Knowers"
     }
   },
@@ -641,7 +646,23 @@
     },
     "consonant_clusters": {
       "break_with": "a",
-      "exceptions": ["st", "tr", "bl", "br", "fl", "fr", "gl", "gr", "pl", "pr", "sl", "sm", "sn", "sp", "sw"]
+      "exceptions": [
+        "st",
+        "tr",
+        "bl",
+        "br",
+        "fl",
+        "fr",
+        "gl",
+        "gr",
+        "pl",
+        "pr",
+        "sl",
+        "sm",
+        "sn",
+        "sp",
+        "sw"
+      ]
     },
     "stress_patterns": {
       "penultimate": "Most words stressed on penultimate syllable",

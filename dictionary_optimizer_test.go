@@ -16,10 +16,10 @@ type TestCases struct {
 		Version     string `json:"version"`
 		LastUpdated string `json:"last_updated"`
 	} `json:"metadata"`
-	TestCases         []TestCase     `json:"test_cases"`
-	CommonWordsTest   []WordTest     `json:"common_words_test"`
-	HeuristicTestWords []WordTest    `json:"heuristic_test_words"`
-	EzafeTestCases    []EzafeTest    `json:"ezafe_test_cases"`
+	TestCases          []TestCase  `json:"test_cases"`
+	CommonWordsTest    []WordTest  `json:"common_words_test"`
+	HeuristicTestWords []WordTest  `json:"heuristic_test_words"`
+	EzafeTestCases     []EzafeTest `json:"ezafe_test_cases"`
 }
 
 type TestCase struct {
@@ -46,42 +46,42 @@ type EzafeTest struct {
 
 // DictionaryOptimizationReport contains suggestions for dictionary improvements
 type DictionaryOptimizationReport struct {
-	Language              Language
-	RedundantWords        []RedundantWord
-	SuggestedAdditions    []SuggestedWord
-	HeuristicFailures     []HeuristicFailure
-	Statistics            OptimizationStats
+	Language           Language
+	RedundantWords     []RedundantWord
+	SuggestedAdditions []SuggestedWord
+	HeuristicFailures  []HeuristicFailure
+	Statistics         OptimizationStats
 }
 
 type RedundantWord struct {
-	Word              string
-	DictionaryResult  string
-	HeuristicResult   string
-	Confidence        float64
-	Reason            string
+	Word             string
+	DictionaryResult string
+	HeuristicResult  string
+	Confidence       float64
+	Reason           string
 }
 
 type SuggestedWord struct {
-	Word              string
-	ExpectedResult    string
-	HeuristicResult   string
-	Priority          int
-	Reason            string
+	Word            string
+	ExpectedResult  string
+	HeuristicResult string
+	Priority        int
+	Reason          string
 }
 
 type HeuristicFailure struct {
-	Word              string
-	Expected          string
-	HeuristicResult   string
-	ErrorType         string
+	Word            string
+	Expected        string
+	HeuristicResult string
+	ErrorType       string
 }
 
 type OptimizationStats struct {
-	TotalWordsAnalyzed    int
-	RedundantWordsFound   int
-	SuggestionsGenerated  int
-	HeuristicAccuracy     float64
-	DictionaryCoverage    float64
+	TotalWordsAnalyzed   int
+	RedundantWordsFound  int
+	SuggestionsGenerated int
+	HeuristicAccuracy    float64
+	DictionaryCoverage   float64
 }
 
 func TestDictionaryOptimization(t *testing.T) {
@@ -133,19 +133,15 @@ func analyzeDictionary(trans *Transliterator, lang Language, tests *TestCases) D
 	}
 
 	var dict *Dictionary
-	var letterMap map[rune]string
-	
 	if lang == Persian {
 		dict = trans.persianDict
-		letterMap = trans.persianLetters
 	} else {
 		dict = trans.arabicDict
-		letterMap = trans.arabicLetters
 	}
 
 	// Collect all words to analyze
 	wordsToAnalyze := make(map[string]string) // word -> expected
-	
+
 	// Add words from test cases
 	for _, wordTest := range tests.CommonWordsTest {
 		wordsToAnalyze[wordTest.Word] = wordTest.Expected
@@ -173,8 +169,8 @@ func analyzeDictionary(trans *Transliterator, lang Language, tests *TestCases) D
 		}
 
 		// Get heuristic result (without dictionary lookup)
-		heuristicResult := trans.basicHeuristic(word, letterMap)
-		heuristicResult = trans.insertStatisticalVowels(heuristicResult)
+		// Heuristic-only result: segment rules without dictionary lookup.
+		heuristicResult := trans.segment(word, wordContext{lang: lang, sentenceFinal: true})
 
 		// Analyze if dictionary entry is redundant
 		if dictResult != "" {
@@ -185,7 +181,7 @@ func analyzeDictionary(trans *Transliterator, lang Language, tests *TestCases) D
 					DictionaryResult: dictResult,
 					HeuristicResult:  heuristicResult,
 					Confidence:       similarity,
-					Reason:          fmt.Sprintf("Heuristic produces %.1f%% similar result", similarity*100),
+					Reason:           fmt.Sprintf("Heuristic produces %.1f%% similar result", similarity*100),
 				})
 			}
 		}
@@ -206,7 +202,7 @@ func analyzeDictionary(trans *Transliterator, lang Language, tests *TestCases) D
 					ExpectedResult:  expected,
 					HeuristicResult: heuristicResult,
 					Priority:        priority,
-					Reason:         fmt.Sprintf("Heuristic only %.1f%% accurate", similarity*100),
+					Reason:          fmt.Sprintf("Heuristic only %.1f%% accurate", similarity*100),
 				})
 			}
 
@@ -251,19 +247,19 @@ func calculateSimilarity(s1, s2 string) float64 {
 	if s1 == s2 {
 		return 1.0
 	}
-	
+
 	// Simple character-based similarity
 	s1 = strings.ToLower(s1)
 	s2 = strings.ToLower(s2)
-	
+
 	if len(s1) == 0 && len(s2) == 0 {
 		return 1.0
 	}
-	
+
 	if len(s1) == 0 || len(s2) == 0 {
 		return 0.0
 	}
-	
+
 	// Calculate longest common subsequence ratio
 	longer := s1
 	shorter := s2
@@ -271,21 +267,21 @@ func calculateSimilarity(s1, s2 string) float64 {
 		longer = s2
 		shorter = s1
 	}
-	
+
 	matches := 0
 	for i := 0; i < len(shorter); i++ {
 		if i < len(longer) && shorter[i] == longer[i] {
 			matches++
 		}
 	}
-	
+
 	return float64(matches) / float64(len(longer))
 }
 
 func classifyError(expected, actual string) string {
 	expected = strings.ToLower(expected)
 	actual = strings.ToLower(actual)
-	
+
 	if len(actual) < len(expected) {
 		return "missing_vowels"
 	}
@@ -306,9 +302,9 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 	if report.Language == Persian {
 		langName = "Persian"
 	}
-	
+
 	t.Logf("\n=== %s Dictionary Optimization Report ===", langName)
-	
+
 	// Statistics
 	t.Logf("\n📊 Statistics:")
 	t.Logf("   Words analyzed: %d", report.Statistics.TotalWordsAnalyzed)
@@ -316,7 +312,7 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 	t.Logf("   Heuristic accuracy: %.1f%%", report.Statistics.HeuristicAccuracy*100)
 	t.Logf("   Redundant entries found: %d", report.Statistics.RedundantWordsFound)
 	t.Logf("   Suggestions generated: %d", report.Statistics.SuggestionsGenerated)
-	
+
 	// Redundant words (can potentially be removed)
 	if len(report.RedundantWords) > 0 {
 		t.Logf("\n🗑️  Potentially Redundant Dictionary Entries:")
@@ -329,7 +325,7 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 				word.Word, word.DictionaryResult, word.HeuristicResult, word.Confidence*100)
 		}
 	}
-	
+
 	// Suggested additions (words that need dictionary entries)
 	if len(report.SuggestedAdditions) > 0 {
 		t.Logf("\n➕ Suggested Dictionary Additions:")
@@ -348,20 +344,20 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 				priority, word.Word, word.ExpectedResult, word.HeuristicResult)
 		}
 	}
-	
+
 	// Error analysis
 	if len(report.HeuristicFailures) > 0 {
 		errorTypes := make(map[string]int)
 		for _, failure := range report.HeuristicFailures {
 			errorTypes[failure.ErrorType]++
 		}
-		
+
 		t.Logf("\n🔍 Heuristic Error Patterns:")
 		for errorType, count := range errorTypes {
 			t.Logf("   %s: %d occurrences", errorType, count)
 		}
 	}
-	
+
 	// Recommendations
 	t.Logf("\n💡 Recommendations:")
 	if report.Statistics.HeuristicAccuracy > 0.8 {
@@ -369,7 +365,7 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 	} else {
 		t.Logf("   ⚠️  Heuristics need improvement (%.1f%% accuracy)", report.Statistics.HeuristicAccuracy*100)
 	}
-	
+
 	if len(report.SuggestedAdditions) > 0 {
 		highPriority := 0
 		for _, word := range report.SuggestedAdditions {
@@ -379,11 +375,11 @@ func printOptimizationReport(t *testing.T, report DictionaryOptimizationReport) 
 		}
 		t.Logf("   🎯 Add %d high-priority words to dictionary", highPriority)
 	}
-	
+
 	if len(report.RedundantWords) > 5 {
 		t.Logf("   🧹 Consider removing %d redundant dictionary entries", len(report.RedundantWords))
 	}
-	
+
 	if report.Statistics.DictionaryCoverage < 0.6 {
 		t.Logf("   📚 Dictionary coverage low (%.1f%%) - expand vocabulary", report.Statistics.DictionaryCoverage*100)
 	}
@@ -402,29 +398,21 @@ func TestHeuristicQuality(t *testing.T) {
 		lang     Language
 	}{
 		// Arabic patterns
-		{"مالك", "malik", Arabic},     // Should get ma-li-k pattern
-		{"كتاب", "kitáb", Arabic},     // Should get ki-ta-b pattern  
-		{"حكيم", "ḥakím", Arabic},     // Should get ḥa-ki-m pattern
-		
-		// Persian patterns  
+		{"مالك", "malik", Arabic}, // Should get ma-li-k pattern
+		{"كتاب", "kitáb", Arabic}, // Should get ki-ta-b pattern
+		{"حكيم", "ḥakím", Arabic}, // Should get ḥa-ki-m pattern
+
+		// Persian patterns
 		{"ملکوت", "malakūt", Persian}, // Should handle Persian kaf
 		{"کریم", "karīm", Persian},    // Should get ka-rī-m pattern
 	}
 
 	t.Logf("\n🧪 Heuristic Quality Analysis:")
-	
+
 	for _, tc := range testCases {
 		// Get pure heuristic result (no dictionary)
-		var letterMap map[rune]string
-		if tc.lang == Persian {
-			letterMap = trans.persianLetters
-		} else {
-			letterMap = trans.arabicLetters
-		}
-		
-		result := trans.basicHeuristic(tc.input, letterMap)
-		result = trans.insertStatisticalVowels(result)
-		
+		result := trans.segment(tc.input, wordContext{lang: tc.lang, sentenceFinal: true})
+
 		similarity := calculateSimilarity(tc.expected, result)
 		status := "❌"
 		if similarity > 0.8 {
@@ -432,7 +420,7 @@ func TestHeuristicQuality(t *testing.T) {
 		} else if similarity > 0.6 {
 			status = "⚠️"
 		}
-		
+
 		t.Logf("   %s '%s': expected='%s' got='%s' (%.1f%% match)",
 			status, tc.input, tc.expected, result, similarity*100)
 	}

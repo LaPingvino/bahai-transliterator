@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	
+
 	"github.com/LaPingvino/bahai-transliterator"
 )
 
@@ -18,7 +18,11 @@ func main() {
 	)
 	flag.Parse()
 
-	trans := transliterator.New()
+	trans, err := transliterator.New()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error initializing transliterator: %v\n", err)
+		os.Exit(1)
+	}
 
 	var input string
 	if *file != "" {
@@ -32,6 +36,7 @@ func main() {
 	} else {
 		// Read from stdin
 		scanner := bufio.NewScanner(os.Stdin)
+		scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
 		var lines []string
 		for scanner.Scan() {
 			lines = append(lines, scanner.Text())
@@ -66,7 +71,7 @@ func main() {
 
 	// Transliterate
 	result := trans.Transliterate(input, lang)
-	
+
 	if *verbose {
 		fmt.Fprintf(os.Stderr, "Input length: %d characters\n", len(input))
 		fmt.Fprintf(os.Stderr, "Output length: %d characters\n", len(result))

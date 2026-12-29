@@ -1,16 +1,25 @@
+// Package transliterator transliterates Arabic and Persian text into the
+// Latin orthography used in Bahá'í publications (á/í/ú for long vowels,
+// ḥ ṣ ḍ ṭ ẓ for emphatics, ʻ for ʻayn, ' for hamza).
+//
+// The approach is dictionary-first: curated known terms and the embedded
+// common-word dictionaries win, then prefix/article/suffix morphology, then
+// a 2000-entry vocalization dictionary, and finally a segment transliterator
+// with bigram-based vowel prediction for unvocalized words. Vowel prediction
+// for unvocalized text is heuristic; vocalized text is transliterated from
+// its marks.
 package transliterator
 
 import (
+	_ "embed"
 	"encoding/json"
 	"fmt"
-	"os"
-	"regexp"
-	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
-// Language represents the source language
+// Language represents the source language.
 type Language int
 
 const (
@@ -18,28 +27,35 @@ const (
 	Persian
 )
 
-// Dictionary represents the structure of our transliteration dictionaries
+func (l Language) String() string {
+	if l == Persian {
+		return "Persian"
+	}
+	return "Arabic"
+}
+
+// Dictionary represents the structure of the embedded JSON dictionaries.
 type Dictionary struct {
 	Metadata struct {
 		Version     string `json:"version"`
 		Description string `json:"description"`
 		LastUpdated string `json:"last_updated"`
 	} `json:"metadata"`
-	CommonWords          map[string]WordEntry   `json:"common_words"`
-	DivineNames          map[string]WordEntry   `json:"divine_names"`
-	CommonPhrases        map[string]Pattern     `json:"common_phrases"`
-	VowelPatterns        map[string]Pattern     `json:"vowel_patterns"`
-	ArticleRules         map[string]interface{} `json:"article_rules"`
-	EzafeRules           map[string]interface{} `json:"ezafe_rules"`
-	Heuristics           map[string]interface{} `json:"heuristics"`
-	VerbalPrefixes       map[string]WordEntry   `json:"verbal_prefixes"`
-	Suffixes             map[string]interface{} `json:"suffixes"`
-	StressPatterns       map[string]interface{} `json:"stress_patterns"`
+	CommonWords           map[string]WordEntry   `json:"common_words"`
+	DivineNames           map[string]WordEntry   `json:"divine_names"`
+	CommonPhrases         map[string]Pattern     `json:"common_phrases"`
+	VowelPatterns         map[string]Pattern     `json:"vowel_patterns"`
+	ArticleRules          map[string]interface{} `json:"article_rules"`
+	EzafeRules            map[string]interface{} `json:"ezafe_rules"`
+	Heuristics            map[string]interface{} `json:"heuristics"`
+	VerbalPrefixes        map[string]WordEntry   `json:"verbal_prefixes"`
+	Suffixes              map[string]interface{} `json:"suffixes"`
+	StressPatterns        map[string]interface{} `json:"stress_patterns"`
 	MorphologicalPatterns map[string]interface{} `json:"morphological_patterns"`
-	ConsonantChanges     map[string]interface{} `json:"consonant_changes"`
+	ConsonantChanges      map[string]interface{} `json:"consonant_changes"`
 }
 
-// WordEntry represents a dictionary entry
+// WordEntry represents a dictionary entry.
 type WordEntry struct {
 	Transliteration string `json:"transliteration"`
 	Category        string `json:"category"`
@@ -48,14 +64,14 @@ type WordEntry struct {
 	Meaning         string `json:"meaning"`
 }
 
-// Pattern represents a transliteration pattern
+// Pattern represents a transliteration pattern.
 type Pattern struct {
 	Pattern         string `json:"pattern"`
 	Transliteration string `json:"transliteration"`
 	Notes           string `json:"notes"`
 }
 
-// Rule represents a transliteration rule
+// Rule represents a transliteration rule.
 type Rule struct {
 	Pattern         string   `json:"pattern"`
 	Transliteration string   `json:"transliteration"`
@@ -63,626 +79,284 @@ type Rule struct {
 	Examples        []string `json:"examples"`
 }
 
-// Transliterator represents the new dictionary-first transliterator
+// Embedded data: the dictionaries ship with the library, so New works from
+// any working directory (the original read data/*.json relative to cwd).
+//
+//go:embed data/arabic_dictionary.json
+var arabicDictJSON []byte
+
+//go:embed data/persian_dictionary.json
+var persianDictJSON []byte
+
+//go:embed data/ar_vowels.json
+var vowelDictJSON []byte
+
+//go:embed data/ar_bigrams.json
+var bigramJSON []byte
+
+// Transliterator is a dictionary-first Arabic/Persian transliterator.
 type Transliterator struct {
-	arabicDict      *Dictionary
-	persianDict     *Dictionary
-	arabicLetters   map[rune]string
-	persianLetters  map[rune]string
-	vowelMarks      map[rune]string
-	phraseTokens    map[string]string
-	minimalRegexes  []minimalRegex
+	arabicDict  *Dictionary
+	persianDict *Dictionary
+	arWords     map[string]WordEntry
+	faWords     map[string]WordEntry
+	known       map[string]string
+	vowelDict   map[string]string
+	bigrams     map[string]map[string]string
 }
 
-// minimalRegex represents essential regex patterns that cannot be handled by dictionary
-type minimalRegex struct {
-	regex       *regexp.Regexp
-	replacement string
-	description string
-	essential   bool // true if cannot be replaced by dictionary lookup
-}
-
-// New creates a new dictionary-first transliterator
+// New creates a transliterator with the embedded dictionaries.
 func New() (*Transliterator, error) {
 	t := &Transliterator{
-		phraseTokens: make(map[string]string),
+		arWords:   make(map[string]WordEntry),
+		faWords:   make(map[string]WordEntry),
+		known:     make(map[string]string),
+		vowelDict: make(map[string]string),
+		bigrams:   make(map[string]map[string]string),
 	}
-
-	// Load dictionaries first
-	if err := t.loadDictionaries(); err != nil {
-		return nil, fmt.Errorf("failed to load dictionaries: %v", err)
+	t.arabicDict = &Dictionary{}
+	if err := json.Unmarshal(arabicDictJSON, t.arabicDict); err != nil {
+		return nil, fmt.Errorf("parse Arabic dictionary: %w", err)
 	}
-
-	// Initialize minimal letter mappings (fallback only)
-	t.initializeLetterMappings()
-
-	// Initialize essential regex patterns only
-	t.initializeEssentialPatterns()
-
+	t.persianDict = &Dictionary{}
+	if err := json.Unmarshal(persianDictJSON, t.persianDict); err != nil {
+		return nil, fmt.Errorf("parse Persian dictionary: %w", err)
+	}
+	if err := json.Unmarshal(vowelDictJSON, &t.vowelDict); err != nil {
+		return nil, fmt.Errorf("parse vowel dictionary: %w", err)
+	}
+	if err := json.Unmarshal(bigramJSON, &t.bigrams); err != nil {
+		return nil, fmt.Errorf("parse bigram data: %w", err)
+	}
+	for _, e := range []struct {
+		dict *Dictionary
+		out  map[string]WordEntry
+	}{{t.arabicDict, t.arWords}, {t.persianDict, t.faWords}} {
+		for _, section := range []map[string]WordEntry{e.dict.CommonWords, e.dict.DivineNames} {
+			for word, entry := range section {
+				entry.Transliteration = normalizeTranslit(entry.Transliteration)
+				e.out[normalizeKnownKey(word)] = entry
+			}
+		}
+	}
+	for word, translit := range knownTerms {
+		t.known[normalizeKnownKey(word)] = translit
+	}
 	return t, nil
 }
 
-// loadDictionaries loads the JSON dictionaries
-func (t *Transliterator) loadDictionaries() error {
-	// Load Arabic dictionary
-	arabicData, err := os.ReadFile("data/arabic_dictionary.json")
-	if err != nil {
-		return fmt.Errorf("failed to read Arabic dictionary: %v", err)
-	}
-
-	t.arabicDict = &Dictionary{}
-	if err := json.Unmarshal(arabicData, t.arabicDict); err != nil {
-		return fmt.Errorf("failed to parse Arabic dictionary: %v", err)
-	}
-
-	// Load Persian dictionary
-	persianData, err := os.ReadFile("data/persian_dictionary.json")
-	if err != nil {
-		return fmt.Errorf("failed to read Persian dictionary: %v", err)
-	}
-
-	t.persianDict = &Dictionary{}
-	if err := json.Unmarshal(persianData, t.persianDict); err != nil {
-		return fmt.Errorf("failed to parse Persian dictionary: %v", err)
-	}
-
-	return nil
+// normalizeTranslit folds macrons (ā ī ū, used in parts of the Persian
+// dictionary) to the Bahá'í acute accents (á í ú).
+func normalizeTranslit(s string) string {
+	r := strings.NewReplacer("ā", "á", "ī", "í", "ū", "ú", "Ā", "Á", "Ī", "Í", "Ū", "Ú")
+	return r.Replace(s)
 }
 
-// initializeLetterMappings sets up basic letter mappings as fallback
-func (t *Transliterator) initializeLetterMappings() {
-	// Arabic letters (minimal fallback set)
-	t.arabicLetters = map[rune]string{
-		'ا': "á", 'أ': "a", 'إ': "i", 'آ': "á", 'ب': "b", 'ت': "t", 'ث': "th", 'ج': "j", 'ح': "ḥ", 'خ': "kh",
-		'د': "d", 'ذ': "dh", 'ر': "r", 'ز': "z", 'س': "s", 'ش': "sh", 'ص': "ṣ",
-		'ض': "ḍ", 'ط': "ṭ", 'ظ': "ẓ", 'ع': "'", 'غ': "gh", 'ف': "f", 'ق': "q",
-		'ك': "k", 'ک': "k", 'ل': "l", 'م': "m", 'ن': "n", 'ه': "h", 'و': "w", 'ي': "y",
-		'ى': "á", 'ة': "h", 'ء': "'", 'ؤ': "u'", 'ئ': "i'",
-	}
-
-	// Persian letters (minimal fallback set)
-	t.persianLetters = map[rune]string{
-		'ا': "á", 'ب': "b", 'پ': "p", 'ت': "t", 'ث': "th", 'ج': "j", 'چ': "ch",
-		'ح': "ḥ", 'خ': "kh", 'د': "d", 'ذ': "dh", 'ر': "r", 'ز': "z", 'ژ': "zh",
-		'س': "s", 'ش': "sh", 'ص': "ṣ", 'ض': "ḍ", 'ط': "ṭ", 'ظ': "ẓ", 'ع': "'",
-		'غ': "gh", 'ف': "f", 'ق': "q", 'ک': "k", 'گ': "g", 'ل': "l", 'م': "m",
-		'ن': "n", 'و': "v", 'ه': "h", 'ی': "í", 'ى': "á", 'ة': "h", 'ء': "'",
-	}
-
-	// Diacritics
-	t.vowelMarks = map[rune]string{
-		'َ': "a", 'ِ': "i", 'ُ': "u", 'ً': "an", 'ٍ': "in", 'ٌ': "un",
-		'ْ': "", 'ّ': "", 'ٓ': "", 'ٔ': "", 'ٕ': "",
-	}
+type token struct {
+	text   string
+	isWord bool
 }
 
-// initializeEssentialPatterns sets up only the most essential regex patterns
-func (t *Transliterator) initializeEssentialPatterns() {
-	essentialPatterns := []struct {
-		pattern     string
-		replacement string
-		description string
-		essential   bool
-	}{
-		// Only essential formatting that cannot be handled by dictionary
-		{`\s+`, " ", "normalize spaces", true},
-		{`\s*-\s*`, "-", "normalize hyphens", true},
-		{`\s+([,.!?;:])`, "$1", "punctuation spacing", true},
-		{`'\s+`, "'", "apostrophe spacing", true},
-		{`\s+'`, "'", "apostrophe spacing", true},
-		
-		// Persian ezafe connector (essential structural element)
-		{`‌`, "-", "Persian ezafe connector", true},
-		
-		// Sentence capitalization (essential formatting) - only after periods with spaces
-		{`(\. +)([a-z])`, "${1}${2}", "sentence capitalization", true},
-		{`(\n)([a-z])`, "${1}${2}", "line capitalization", true},
-	}
-
-	for _, pattern := range essentialPatterns {
-		if pattern.essential {
-			t.minimalRegexes = append(t.minimalRegexes, minimalRegex{
-				regex:       regexp.MustCompile(pattern.pattern),
-				replacement: pattern.replacement,
-				description: pattern.description,
-				essential:   pattern.essential,
-			})
+// tokenize splits text into Arabic-script words and everything else
+// (spaces, punctuation, Latin text), preserving the latter verbatim.
+// Arabic punctuation and digits are mapped in the non-word tokens.
+func tokenize(text string) []token {
+	var toks []token
+	var cur strings.Builder
+	curWord := false
+	flush := func() {
+		if cur.Len() > 0 {
+			toks = append(toks, token{cur.String(), curWord})
+			cur.Reset()
 		}
 	}
+	for _, r := range text {
+		w := isWordRune(r)
+		if cur.Len() > 0 && w != curWord {
+			flush()
+		}
+		curWord = w
+		if !w {
+			r = mapNonWordRune(r)
+		}
+		cur.WriteRune(r)
+	}
+	flush()
+	return toks
 }
 
-// Transliterate transliterates text using dictionary-first approach
-func (t *Transliterator) Transliterate(text string, lang Language) string {
-	// Handle phrase-level patterns first
-	text = t.handlePhrasesFromDict(text, lang)
-	
-	// Process word by word with dictionary priority
-	words := strings.Fields(text)
-	var result []string
-	
-	for _, word := range words {
-		transliterated := t.transliterateWordV2(word, lang)
-		result = append(result, transliterated)
+func isWordRune(r rune) bool {
+	if r == '‌' || r == 'ـ' { // ZWNJ, tatweel
+		return true
 	}
-	
-	// Join and apply minimal post-processing
-	output := strings.Join(result, " ")
-	output = t.applyEssentialPostProcessing(output, lang)
-	
-	return strings.TrimSpace(output)
-}
-
-// handlePhrasesFromDict handles multi-word phrases using dictionary data
-func (t *Transliterator) handlePhrasesFromDict(text string, lang Language) string {
-	var dict *Dictionary
-	if lang == Persian {
-		dict = t.persianDict
-	} else {
-		dict = t.arabicDict
+	if r >= 0x0620 && r <= 0x065F {
+		return true
 	}
-	
-	// Check for common phrases in dictionary
-	if dict.CommonPhrases != nil {
-		// Sort phrases by length (longest first) to avoid partial matches
-		phrases := make([]string, 0, len(dict.CommonPhrases))
-		for phrase := range dict.CommonPhrases {
-			phrases = append(phrases, phrase)
-		}
-		sort.Slice(phrases, func(i, j int) bool {
-			return len(phrases[i]) > len(phrases[j])
-		})
-		
-		for _, phrase := range phrases {
-			if entry, exists := dict.CommonPhrases[phrase]; exists {
-				text = strings.ReplaceAll(text, phrase, entry.Transliteration)
-			}
-		}
+	if r >= 0x0670 && r <= 0x06D5 {
+		return true
 	}
-	
-	return text
-}
-
-// transliterateWordV2 uses dictionary-first approach for word transliteration
-func (t *Transliterator) transliterateWordV2(word string, lang Language) string {
-	// Skip if no Arabic/Persian script
-	if !t.containsArabicScript(word) {
-		return word
-	}
-	
-	// Get appropriate dictionary
-	var dict *Dictionary
-	if lang == Persian {
-		dict = t.persianDict
-	} else {
-		dict = t.arabicDict
-	}
-	
-	// Clean word for dictionary lookup
-	cleanWord := t.removeDiacritics(word)
-	
-	// Priority 1: Exact match in common words
-	if entry, exists := dict.CommonWords[cleanWord]; exists {
-		return entry.Transliteration
-	}
-	
-	// Priority 2: Exact match in divine names
-	if dict.DivineNames != nil {
-		if entry, exists := dict.DivineNames[cleanWord]; exists {
-			return entry.Transliteration
-		}
-	}
-	
-	// Priority 3: Compound word analysis using dictionary
-	if compound := t.analyzeCompoundWord(cleanWord, dict); compound != "" {
-		return compound
-	}
-	
-	// Priority 4: Morphological analysis using dictionary patterns
-	if morphological := t.analyzeMorphology(cleanWord, dict); morphological != "" {
-		return morphological
-	}
-	
-	// Priority 5: Fallback to heuristic with dictionary guidance
-	return t.dictionaryGuidedHeuristic(word, dict, lang)
-}
-
-// analyzeCompoundWord attempts to break down compound words using dictionary
-func (t *Transliterator) analyzeCompoundWord(word string, dict *Dictionary) string {
-	// Try to match prefixes and suffixes from dictionary
-	if dict.VerbalPrefixes != nil {
-		for prefix := range dict.VerbalPrefixes {
-			if strings.HasPrefix(word, prefix) {
-				remainder := strings.TrimPrefix(word, prefix)
-				if entry, exists := dict.CommonWords[remainder]; exists {
-					prefixTrans := dict.VerbalPrefixes[prefix].Transliteration
-					return prefixTrans + "-" + entry.Transliteration
-				}
-			}
-		}
-	}
-	
-	// Try compound patterns for Persian
-	if dict == t.persianDict {
-		return t.analyzePersianCompound(word, dict)
-	}
-	
-	return ""
-}
-
-// analyzePersianCompound handles Persian compound words and ezafe constructions
-func (t *Transliterator) analyzePersianCompound(word string, dict *Dictionary) string {
-	// Look for ezafe patterns
-	if strings.Contains(word, "‌") {
-		parts := strings.Split(word, "‌")
-		var transliterated []string
-		
-		for _, part := range parts {
-			if entry, exists := dict.CommonWords[part]; exists {
-				transliterated = append(transliterated, entry.Transliteration)
-			} else {
-				// Fallback to heuristic for this part
-				transliterated = append(transliterated, t.basicHeuristic(part, t.persianLetters))
-			}
-		}
-		
-		return strings.Join(transliterated, "-")
-	}
-	
-	return ""
-}
-
-// analyzeMorphology attempts morphological analysis using dictionary patterns
-func (t *Transliterator) analyzeMorphology(word string, dict *Dictionary) string {
-	// Try to identify root + suffix patterns
-	if dict.Suffixes != nil {
-		// This would need proper implementation based on dictionary structure
-		// For now, return empty to use fallback
-	}
-	
-	return ""
-}
-
-// dictionaryGuidedHeuristic uses dictionary patterns to guide heuristic transliteration
-func (t *Transliterator) dictionaryGuidedHeuristic(word string, dict *Dictionary, lang Language) string {
-	var letterMap map[rune]string
-	if lang == Persian {
-		letterMap = t.persianLetters
-	} else {
-		letterMap = t.arabicLetters
-	}
-	
-	// Use dictionary heuristics if available
-	if dict.Heuristics != nil {
-		// Apply dictionary-based vowel insertion patterns
-		return t.applyDictionaryHeuristics(word, dict, letterMap)
-	}
-	
-	// Basic letter-by-letter fallback
-	return t.basicHeuristic(word, letterMap)
-}
-
-// applyDictionaryHeuristics applies heuristic rules from dictionary
-func (t *Transliterator) applyDictionaryHeuristics(word string, dict *Dictionary, letterMap map[rune]string) string {
-	result := t.basicHeuristic(word, letterMap)
-	
-	// Apply vowel patterns from dictionary
-	if dict.VowelPatterns != nil {
-		for pattern, replacement := range dict.VowelPatterns {
-			if pattern != "" && replacement.Transliteration != "" {
-				result = strings.ReplaceAll(result, pattern, replacement.Transliteration)
-			}
-		}
-	}
-	
-	return result
-}
-
-// basicHeuristic provides basic letter-by-letter transliteration
-func (t *Transliterator) basicHeuristic(word string, letterMap map[rune]string) string {
-	var result strings.Builder
-	runes := []rune(word)
-	
-	for _, r := range runes {
-		// Handle diacritics
-		if vowel, exists := t.vowelMarks[r]; exists {
-			if vowel != "" {
-				result.WriteString(vowel)
-			}
-			continue
-		}
-		
-		// Handle letters
-		if trans, exists := letterMap[r]; exists {
-			result.WriteString(trans)
-		} else if t.containsArabicScript(string(r)) {
-			// Skip unmapped Arabic/Persian characters to prevent mixed output
-			continue
-		} else if unicode.IsLetter(r) || unicode.IsDigit(r) {
-			result.WriteRune(r)
-		} else {
-			result.WriteRune(r)
-		}
-	}
-	
-	// Apply statistical vowel insertion as final fallback
-	return t.insertStatisticalVowels(result.String())
-}
-
-// insertStatisticalVowels adds vowels based on common patterns
-func (t *Transliterator) insertStatisticalVowels(consonantString string) string {
-	if len(consonantString) == 0 {
-		return consonantString
-	}
-	
-	// First, clean any remaining Arabic characters
-	cleanedString := t.cleanArabicCharacters(consonantString)
-	
-	// Statistical vowel insertion rules based on common Arabic/Persian patterns
-	runes := []rune(cleanedString)
-	var result strings.Builder
-	
-	for i, r := range runes {
-		result.WriteRune(r)
-		
-		// Don't insert vowels after vowels or at the end
-		if i == len(runes)-1 || isVowel(r) {
-			continue
-		}
-		
-		// Check if next character is a vowel
-		if i+1 < len(runes) && isVowel(runes[i+1]) {
-			continue
-		}
-		
-		// Insert vowel based on statistical patterns
-		vowel := t.guessVowel(r, i, runes)
-		if vowel != "" {
-			result.WriteString(vowel)
-		}
-	}
-	
-	return result.String()
-}
-
-// guessVowel provides statistical vowel insertion
-func (t *Transliterator) guessVowel(currentRune rune, position int, allRunes []rune) string {
-	// Don't insert vowels after long vowels like 'á'
-	if currentRune == 'á' || currentRune == 'í' || currentRune == 'ú' {
-		return ""
-	}
-	
-	// Common vowel patterns based on position and surrounding consonants
-	switch currentRune {
-	case 'm':
-		// 'm' + 'l' often = "malik" pattern
-		if position+1 < len(allRunes) && allRunes[position+1] == 'l' {
-			return "a"
-		}
-		return "a"
-	case 'l':
-		// 'l' + 'k' often = "lik" pattern
-		if position+1 < len(allRunes) && allRunes[position+1] == 'k' {
-			return "i"
-		}
-		return "a"
-	case 'n', 'r':
-		// These consonants often have 'a' after them
-		return "a"
-	case 'b', 't', 'd', 'g':
-		// These often have 'i' in the middle of words
-		if position > 0 && position < len(allRunes)-2 {
-			return "i"
-		}
-		return "a"
-	case 'k':
-		// Don't add vowel after 'k' at the end of words
-		if position == len(allRunes)-1 {
-			return ""
-		}
-		return "a"
-	case 'f', 's', 'h':
-		// These often have short vowels
-		return "a"
-	case 'q':
-		// Emphatic consonants often have 'a'
-		return "a"
-	case '\'':
-		// Pharyngeal sounds often have 'a'
-		return "a"
-	default:
-		// Check for specific multi-character transliterations
-		currentStr := string(currentRune)
-		switch currentStr {
-		case "sh", "gh", "kh", "ṭ", "ḍ", "ṣ", "ẓ", "ḥ":
-			return "a"
-		}
-		
-		// Default to 'a' as it's most common, but not at word end
-		if position < len(allRunes)-1 {
-			return "a"
-		}
-		return ""
-	}
-}
-
-// isVowel checks if a character is a vowel
-func isVowel(r rune) bool {
-	vowels := "aeiouáíúāīū"
-	return strings.ContainsRune(vowels, r)
-}
-
-// containsArabicScript checks if word contains Arabic/Persian script
-func (t *Transliterator) containsArabicScript(word string) bool {
-	for _, r := range word {
-		if (r >= 0x0600 && r <= 0x06FF) || (r >= 0x0750 && r <= 0x077F) ||
-			(r >= 0xFB50 && r <= 0xFDFF) || (r >= 0xFE70 && r <= 0xFEFF) {
-			return true
-		}
+	if r >= 0x06FA && r <= 0x06FF {
+		return true
 	}
 	return false
 }
 
-// cleanArabicCharacters removes any remaining Arabic characters and replaces them with appropriate Latin equivalents
-func (t *Transliterator) cleanArabicCharacters(text string) string {
-	// Define mappings for common Arabic characters that might leak through
-	arabicToLatin := map[rune]string{
-		'ی': "i",     // Persian ye
-		'ا': "a",     // Alif
-		'ع': "'",     // Ain
-		'ح': "h",     // Ha
-		'خ': "kh",    // Kha
-		'د': "d",     // Dal
-		'ذ': "dh",    // Dhal
-		'ر': "r",     // Ra
-		'ز': "z",     // Zay
-		'س': "s",     // Sin
-		'ش': "sh",    // Shin
-		'ص': "s",     // Sad
-		'ض': "d",     // Dad
-		'ط': "t",     // Ta
-		'ظ': "z",     // Za
-		'غ': "gh",    // Ghain
-		'ف': "f",     // Fa
-		'ق': "q",     // Qaf
-		'ک': "k",     // Kaf
-		'گ': "g",     // Gaf (Persian)
-		'ل': "l",     // Lam
-		'م': "m",     // Meem
-		'ن': "n",     // Noon
-		'ه': "h",     // He
-		'و': "w",     // Waw
-		'ء': "'",     // Hamza
-		'ؤ': "u'",    // Waw with hamza
-		'ئ': "i'",    // Ya with hamza
-		'ة': "h",     // Ta marbuta
-		'آ': "a",     // Alif with madda
-		'أ': "a",     // Alif with hamza above
-		'إ': "i",     // Alif with hamza below
-		'ژ': "zh",    // Zhe (Persian)
-		'چ': "ch",    // Che (Persian)
-		'پ': "p",     // Pe (Persian)
-		'ڤ': "v",     // Ve (Persian)
-		'َ': "a",     // Fatha
-		'ِ': "i",     // Kasra
-		'ُ': "u",     // Damma
-		'ً': "an",    // Tanween fath
-		'ٍ': "in",    // Tanween kasr
-		'ٌ': "un",    // Tanween damm
-		'ْ': "",      // Sukun
-		'ّ': "",      // Shadda
-		'ٰ': "a",     // Alif khanjariya
-		'ـ': "",      // Tatweel (Arabic extension character)
-		'،': ",",     // Arabic comma
-		'؛': ";",     // Arabic semicolon
-		'؟': "?",     // Arabic question mark
-		'۰': "0",     // Persian-Arabic digit zero
-		'۱': "1",     // Persian-Arabic digit one
-		'۲': "2",     // Persian-Arabic digit two
-		'۳': "3",     // Persian-Arabic digit three
-		'۴': "4",     // Persian-Arabic digit four
-		'۵': "5",     // Persian-Arabic digit five
-		'۶': "6",     // Persian-Arabic digit six
-		'۷': "7",     // Persian-Arabic digit seven
-		'۸': "8",     // Persian-Arabic digit eight
-		'۹': "9",     // Persian-Arabic digit nine
-		'ۀ': "h",     // Yeh with hamza above (Persian)
+func mapNonWordRune(r rune) rune {
+	switch r {
+	case '،':
+		return ','
+	case '؛':
+		return ';'
+	case '؟':
+		return '?'
 	}
+	if r >= '٠' && r <= '٩' {
+		return '0' + (r - '٠')
+	}
+	if r >= '۰' && r <= '۹' {
+		return '0' + (r - '۰')
+	}
+	return r
+}
 
-	var result strings.Builder
-	for _, r := range text {
-		if replacement, exists := arabicToLatin[r]; exists {
-			result.WriteString(replacement)
-		} else if t.containsArabicScript(string(r)) {
-			// Skip unmapped Arabic characters
+type wordContext struct {
+	lang          Language
+	prevWord      string
+	nextWord      string
+	hasNext       bool
+	sentenceFinal bool
+	fromVowelDict bool
+}
+
+// Transliterate transliterates text from the given language, preserving
+// punctuation, spacing and line breaks.
+func (t *Transliterator) Transliterate(text string, lang Language) string {
+	toks := tokenize(text)
+	results := make([]string, len(toks))
+	for i, tok := range toks {
+		if !tok.isWord {
+			results[i] = tok.text
 			continue
-		} else {
-			result.WriteRune(r)
 		}
-	}
-
-	return result.String()
-}
-
-// removeDiacritics removes diacritical marks for dictionary lookup
-func (t *Transliterator) removeDiacritics(word string) string {
-	var result strings.Builder
-	for _, r := range word {
-		if _, isDiacritic := t.vowelMarks[r]; !isDiacritic {
-			result.WriteRune(r)
-		}
-	}
-	return result.String()
-}
-
-// applyEssentialPostProcessing applies only essential post-processing patterns
-func (t *Transliterator) applyEssentialPostProcessing(text string, lang Language) string {
-	result := text
-	
-	// Apply essential patterns only
-	for _, processor := range t.minimalRegexes {
-		if processor.essential {
-			if processor.description == "sentence capitalization" || processor.description == "line capitalization" {
-				result = processor.regex.ReplaceAllStringFunc(result, func(match string) string {
-					parts := strings.Split(match, " ")
-					if len(parts) >= 2 {
-						lastPart := parts[len(parts)-1]
-						if len(lastPart) > 0 {
-							parts[len(parts)-1] = strings.ToUpper(lastPart[:1]) + lastPart[1:]
-						}
-					}
-					return strings.Join(parts, " ")
-				})
-			} else {
-				result = processor.regex.ReplaceAllString(result, processor.replacement)
+		ctx := wordContext{lang: lang, sentenceFinal: true}
+		for j := i + 1; j < len(toks); j++ {
+			if toks[j].isWord {
+				if j == i+2 && strings.Trim(toks[i+1].text, " ") == "" {
+					ctx.nextWord = toks[j].text
+					ctx.hasNext = true
+					ctx.sentenceFinal = false
+				}
+				break
+			}
+			if strings.ContainsAny(toks[j].text, ".!?؟\n") {
+				break
+			}
+			if strings.Trim(toks[j].text, " ") != "" {
+				ctx.sentenceFinal = false
+				break
 			}
 		}
+		if i >= 2 && toks[i-2].isWord && strings.Trim(toks[i-1].text, " ") == "" {
+			ctx.prevWord = toks[i-2].text
+		}
+		res := t.transliterateWord(tok.text, ctx)
+		if sentenceStart(toks, i) {
+			res = capitalize(res)
+		}
+		results[i] = res
 	}
-	
-	// Language-specific essential processing
-	if lang == Persian {
-		result = t.applyPersianEzafe(result)
-	}
-	
-	return result
-}
-
-// applyPersianEzafe applies Persian ezafe rules from dictionary
-func (t *Transliterator) applyPersianEzafe(text string) string {
-	// Use ezafe rules from dictionary if available
-	if t.persianDict.EzafeRules != nil {
-		// Apply ezafe connector rules
-		text = strings.ReplaceAll(text, "‌", "-")
-	}
-	
-	return text
-}
-
-// IsArabic checks if text is primarily Arabic
-func IsArabic(text string) bool {
-	arabicCount := 0
-	persianCount := 0
-	
-	for _, r := range text {
-		switch r {
-		case 'پ', 'چ', 'ژ', 'گ':
-			persianCount++
-		case 'ض', 'ص', 'ث', 'ق', 'ف', 'غ', 'ع', 'ه', 'خ', 'ح', 'ج', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ت', 'ط', 'ظ', 'ل', 'ن', 'م', 'ك', 'و', 'ي':
-			arabicCount++
+	// Liaison (waṣl): a word ending in a vowel joins a following definite
+	// article or Alláh with an apostrophe, dropping the article's a:
+	// anta + al-Muhayminu -> anta'l-Muhayminu, illá + Alláh -> illá'lláh,
+	// fí + ad-dunyá -> fí'd-dunyá.
+	for i, tok := range toks {
+		if !tok.isWord || i < 2 || toks[i-1].isWord || !toks[i-2].isWord {
+			continue
+		}
+		if strings.Trim(toks[i-1].text, " ") != "" {
+			continue
+		}
+		if endsInVowel(results[i-2]) && isArticleForm(results[i]) {
+			results[i-1] = "'"
+			results[i] = results[i][1:] // drop the article's initial a
+			continue
+		}
+		// Title construct: Lawḥ-i-Aḥmad, Kitáb-i-Aqdas.
+		if (results[i-2] == "lawḥ" || results[i-2] == "kitáb" ||
+			results[i-2] == "Lawḥ" || results[i-2] == "Kitáb") &&
+			len(results[i]) > 0 && results[i][0] >= 'A' && results[i][0] <= 'Z' ||
+			(results[i-2] == "lawḥ" || results[i-2] == "kitáb") &&
+				(results[i] == "Aḥmad" || results[i] == "Aqdas" || results[i] == "Íqán") {
+			results[i-2] = capitalize(results[i-2])
+			results[i-1] = "-i-"
+			continue
+		}
+		// Persian sá'ilí-st, faqírí-st.
+		if lang == Persian && results[i] == "ast" &&
+			strings.HasSuffix(results[i-2], "í") {
+			results[i-1] = "-"
+			results[i] = "st"
 		}
 	}
-	
-	return arabicCount > persianCount
+	return strings.Join(results, "")
 }
 
-// IsPersian checks if text is primarily Persian
-func IsPersian(text string) bool {
-	return !IsArabic(text)
-}
-
-// AutoDetectLanguage automatically detects the language
-func AutoDetectLanguage(text string) Language {
-	if IsArabic(text) {
-		return Arabic
+func sentenceStart(toks []token, i int) bool {
+	if i == 0 {
+		return true
 	}
-	return Persian
+	if toks[i-1].isWord {
+		return false
+	}
+	prev := toks[i-1].text
+	if strings.ContainsAny(prev, ".!?؟\n#") {
+		return true
+	}
+	if i == 1 && strings.Trim(prev, " \t\"“(*") == "" {
+		return true
+	}
+	return false
+}
+
+func capitalize(s string) string {
+	for i, r := range s {
+		if r == 'ʻ' || r == '\'' {
+			continue
+		}
+		if unicode.IsLetter(r) {
+			return s[:i] + string(unicode.ToUpper(r)) + s[i+utf8.RuneLen(r):]
+		}
+	}
+	return s
+}
+
+func endsInVowel(s string) bool {
+	if s == "" {
+		return false
+	}
+	r, _ := utf8.DecodeLastRuneInString(s)
+	return strings.ContainsRune("aiuáíú", r)
+}
+
+// isArticleForm reports whether a transliterated word begins with the
+// definite article (al-, assimilated aC-) or is Alláh.
+func isArticleForm(s string) bool {
+	if strings.HasPrefix(s, "Alláh") || strings.HasPrefix(s, "alladhí") ||
+		strings.HasPrefix(s, "allatí") || strings.HasPrefix(s, "alladhín") {
+		return true
+	}
+	if len(s) < 3 || (s[0] != 'a' && s[0] != 'A') {
+		return false
+	}
+	rest := s[1:]
+	if strings.HasPrefix(rest, "l-") {
+		return true
+	}
+	for _, d := range []string{"sh-", "th-", "dh-"} {
+		if strings.HasPrefix(rest, d) {
+			return true
+		}
+	}
+	r, size := utf8.DecodeRuneInString(rest)
+	return size < len(rest) && rest[size] == '-' && strings.ContainsRune("tdrzsnlṣḍṭẓ", r)
 }
