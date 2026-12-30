@@ -65,7 +65,8 @@ func (t *Transliterator) constructAdjust(word, res string, ctx wordContext) stri
 	// Construct nouns: ẓill-i khibá', ism-i ..., baḥr-i ..., dil-i ...
 	switch stripTashkeel(word) {
 	case "ظل", "اسم", "بحر", "قصد", "باب", "دل", "جان", "سر", "روی",
-		"سوی", "پیش", "زیر", "میان", "نزد", "برای", "دست", "چشم":
+		"سوی", "پیش", "زیر", "میان", "نزد", "برای", "دست", "چشم",
+		"پسران", "ثوب", "سطر", "اسطر", "لوح", "قلم", "ساذج":
 		if !isFunctionWord(ctx.nextWord) && !isVerbWord(ctx.nextWord) {
 			return res + "-i"
 		}
@@ -78,7 +79,8 @@ func isVerbWord(word string) bool {
 	case "است", "بود", "شد", "کرد", "گفت", "دار", "نما", "فرما", "شو",
 		"باش", "ده", "گیر", "کن", "خواهد", "نخواهد", "می", "نمی",
 		"فرمائی", "فرمایی", "کنی", "نمائی", "نمایی", "دهی", "آید",
-		"شود", "داشت", "رفت", "گرفت", "نشست", "خواست", "دید", "آمد":
+		"شود", "داشت", "رفت", "گرفت", "نشست", "خواست", "دید", "آمد",
+		"بردارید", "باید", "مبادا", "گذاشت", "بهلاکت":
 		return true
 	}
 	return false
@@ -95,6 +97,12 @@ func (t *Transliterator) transliterateWordInner(word string, ctx wordContext) st
 	}
 	if !ctx.fromVowelDict {
 		// لا إله إلا ... : iláh takes the accusative after lá.
+		// Embedded Arabic: من after an article noun is min, not
+		// Persian man (al-júdu min khiṣálí).
+		if stripTashkeel(word) == "من" &&
+			strings.HasPrefix(stripTashkeel(ctx.prevWord), "ال") {
+			return "min"
+		}
 		if stripTashkeel(ctx.prevWord) == "لا" &&
 			(normalizeKnownKey(word) == "اله" || normalizeKnownKey(word) == "إله") {
 			return "iláha"
@@ -213,11 +221,22 @@ func adjustFinal(word, hit string, ctx wordContext) string {
 		ctx.hasNext && nextWordIsArticle(ctx.nextWord) {
 		return hit[:len(hit)-1] + "tu"
 	}
-	// Persian ezafe after final áy: خدای مهربان Khudáy-i mihrabán.
+	// Ezafe marked with hamza above final heh (جامهٴ jámih-'i).
+	if strings.HasSuffix(word, "ٴ") {
+		return hit + "-'i"
+	}
+	// Persian ezafe after final áy: خدای مهربان Khudáy-i mihrabán;
+	// after final í the ezafe is -yi (saḥargáhí-yi fuqará), but
+	// only for curated construct nouns, not every í-final word.
 	if mark == "" && ctx.lang == Persian && ctx.hasNext &&
 		(strings.HasSuffix(hit, "áy") || strings.HasSuffix(hit, "iy")) &&
 		!isFunctionWord(ctx.nextWord) {
 		return hit + "-i"
+	}
+	if mark == "" && ctx.lang == Persian && ctx.hasNext &&
+		stripTashkeel(word) == "سحرگاهی" && strings.HasSuffix(hit, "í") &&
+		!isFunctionWord(ctx.nextWord) {
+		return hit + "-yi"
 	}
 	if mark == "" {
 		if ctx.sentenceFinal {

@@ -376,7 +376,8 @@ func nextWordIsArticle(word string) bool {
 
 func isFunctionWord(word string) bool {
 	switch stripTashkeel(word) {
-	case "و", "را", "است", "بود", "شد", "می", "نمی", "که", "چه":
+	case "و", "را", "است", "بود", "شد", "می", "نمی", "که", "چه",
+		"از", "در", "به", "با", "مبادا", "باید": // prepositions never take ezafe
 		return true
 	}
 	return false

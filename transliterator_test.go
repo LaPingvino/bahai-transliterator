@@ -190,6 +190,16 @@ func TestRules(t *testing.T) {
 		{"punctuation", "إِلهِي، أَشْكُرُكَ. كيف؟", "Iláhí, ashkuruka. Kayf?", Arabic},
 		{"digits", "سال ۲۰۲۶", "Sál 2026", Persian},
 		{"latin passthrough", "hello الله world", "hello Alláh world", Arabic},
+		// Persian Hidden Words 47-50 (2026-12-30, checked against held fa).
+		{"HW47 vocative", "ای پسران آمال", "Ay pisarán-i ámál", Persian},
+		{"HW47 ezafe marker", "جامهٴ غرور را از تن برآرید و ثوب تکبّر از بدن بیندازید", "Jámih-'i ghurúr rá az tan bar-áríd va thawb-i takabbur az badan biyandázíd", Persian},
+		{"HW48 lines", "در سطر سیّم از اسطر قدس که در لوح یاقوتی از قلم خفیّ ثبت شده این است", "Dar saṭr-i siyyum az asṭur-i quds kih dar lawḥ-i yáqútí az qalam-i khafí thabt shudih ín ast", Persian},
+		{"HW48 brethren", "با یکدیگر مدارا نمائید و از دنیا دل بردارید بعزّت افتخار منمائید و از ذلّت ننگ مدارید", "Bá yakdígár mudárá namá'íd va az dunyá dil bar-dáríd bi-ʻizzat iftikhar manamá'íd va az dhillat nang madáríd", Persian},
+		{"HW48 dust", "قسم بجمالم که کل را از تراب خلق نمودم و البتّه بتراب برمیگردانم", "Qasam bi-jamálam kih kull rá az turáb khalq namúdam va'l-battih bi-turáb bar-mígardánam", Persian},
+		{"HW49 rich", "اغنیا را از نالهٴ سحرگاهی فقرا اخبار کنید که مبادا از غفلت بهلاکت افتند و از سدرهٴ دولت بی نصیب مانند", "Aghniyá rá az nálih-'i saḥargáhí-yi fuqará ikhbár kuníd kih mabádá az ghaflat bi-halákat uftand va az sidrih-'i dawlat bí naṣíb mánand", Persian},
+		{"HW49 arabic", "الکرم و الجود من خصالی فهنیئاً لمن تزیّن بخصالی", "Al-karamu va'l-júdu min khiṣálí fa-haní'an li-man tazayyana bi-khiṣálí", Persian},
+		{"HW50 passion", "ای ساذج هوی", "Ay sádhij-i hawá", Persian},
+		{"HW50 contentment", "حرص را باید گذاشت و بقناعت قانع شد زیرا که لازال حریص محروم بوده و قانع محبوب و مقبول", "Ḥirṣ rá báyad gudhasht va bi-qináʻat qáníʻ shud zírá kih lá-zál ḥaríṣ maḥrúm búdih va qáníʻ maḥbúb va maqbúl", Persian},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
